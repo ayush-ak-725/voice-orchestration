@@ -12,6 +12,8 @@ import {
 const TOKEN_ENDPOINT =
   import.meta.env.VITE_TOKEN_ENDPOINT ?? "http://localhost:8000/token";
 
+// Per-TAB session storage: survives a refresh within the same tab, but a NEW
+// tab (or a different user) starts clean. (sessionStorage would leak across tabs.)
 const MSG_KEY = "sara.transcript.v1";
 const STARTED_KEY = "sara.started.v1";
 
@@ -30,7 +32,7 @@ const STATE_LABEL: Record<string, string> = {
 
 function loadMessages(): Msg[] {
   try {
-    return JSON.parse(localStorage.getItem(MSG_KEY) || "[]");
+    return JSON.parse(sessionStorage.getItem(MSG_KEY) || "[]");
   } catch {
     return [];
   }
@@ -42,12 +44,12 @@ export default function App() {
   const [connecting, setConnecting] = useState(false);
   const [messages, setMessages] = useState<Msg[]>(loadMessages);
   const [started, setStarted] = useState(
-    () => localStorage.getItem(STARTED_KEY) === "1" || loadMessages().length > 0,
+    () => sessionStorage.getItem(STARTED_KEY) === "1" || loadMessages().length > 0,
   );
 
   // Persist transcript so it survives refresh / disconnect.
   useEffect(() => {
-    localStorage.setItem(MSG_KEY, JSON.stringify(messages));
+    sessionStorage.setItem(MSG_KEY, JSON.stringify(messages));
   }, [messages]);
 
   const connect = useCallback(async () => {
@@ -61,7 +63,7 @@ export default function App() {
       }
       setConn(await res.json());
       setStarted(true);
-      localStorage.setItem(STARTED_KEY, "1");
+      sessionStorage.setItem(STARTED_KEY, "1");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -89,8 +91,8 @@ export default function App() {
     setConn(null);
     setMessages([]);
     setStarted(false);
-    localStorage.removeItem(MSG_KEY);
-    localStorage.removeItem(STARTED_KEY);
+    sessionStorage.removeItem(MSG_KEY);
+    sessionStorage.removeItem(STARTED_KEY);
   }, []);
 
   const view = conn ? "live" : started ? "paused" : "lobby";
