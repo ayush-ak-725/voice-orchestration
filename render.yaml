@@ -1,0 +1,78 @@
+# Render Blueprint — deploys the whole stack as 3 services from one repo.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# Put this file at the ROOT of the repo you push to GitHub. If this project
+# lives in a subfolder of your repo, add `rootDir: voice-orchestration` to each
+# service (and drop the `cd web` -> use `rootDir: voice-orchestration/web`).
+#
+# IMPORTANT: secrets are marked `sync: false` — set their values in the Render
+# dashboard after the first deploy (they are NOT read from your local .env).
+
+services:
+  # 1) Token + chat API (public HTTP). Binds to $PORT (Render sets it).
+  - type: web
+    name: sara-api
+    runtime: python
+    plan: starter # "free" works but spins down after 15 min (cold /token)
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: CORS_ORIGINS
+        sync: false # set to your sara-web URL, e.g. https://sara-web.onrender.com
+      - fromGroup: sara-secrets
+
+  # 2) Sara agent worker (no public port; connects OUT to LiveKit Cloud).
+  - type: worker
+    name: sara-agent
+    runtime: python
+    plan: starter # background workers require a paid plan (no free tier)
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m app.livekit_agent start
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - fromGroup: sara-secrets
+
+  # 3) React voice client (static build).
+  - type: web
+    name: sara-web
+    runtime: static
+    buildCommand: cd web && npm install && npm run build
+    staticPublishPath: web/dist
+    envVars:
+      # Vite inlines this at BUILD time -> set it to the sara-api URL + /token,
+      # e.g. https://sara-api.onrender.com/token
+      - key: VITE_TOKEN_ENDPOINT
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+# Shared environment for the two Python services.
+envVarGroups:
+  - name: sara-secrets
+    envVars:
+      # ---- LLM (hosted — Ollama/localhost won't work on Render) ----
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: LLM_MODEL
+        value: llama-3.1-8b-instant
+      - key: LLM_API_KEY
+        sync: false
+      # ---- LiveKit + STT/TTS ----
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: DEEPGRAM_API_KEY
+        sync: false
+      - key: CARTESIA_API_KEY
+        sync: false
+      - key: LOG_LEVEL
+        value: INFO

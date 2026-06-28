@@ -1,0 +1,14 @@
+# --- Core (routing + HTTP service) ---
+pyyaml>=6.0.1
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.7.0
+python-dotenv>=1.0.0     # auto-load .env for local runs (uvicorn/pytest)
+openai>=1.40.0           # OpenAI-compatible client (Ollama / Groq / OpenAI / vLLM)
+
+# --- LiveKit voice pipeline (3-tier: STT -> LLM -> TTS) ---
+livekit-api>=0.8.0           # mints room-join tokens for the web client
+livekit-agents>=1.0.0,<2.0.0
+livekit-plugins-deepgram>=1.0.0
+livekit-plugins-cartesia>=1.0.0
+livekit-plugins-silero>=1.0.0

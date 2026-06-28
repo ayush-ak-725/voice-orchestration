@@ -1,0 +1,40 @@
+services:
+  # 1) HTTP API: mints LiveKit tokens + text /chat + /route inspection.
+  api:
+    build: .
+    env_file: .env
+    environment:
+      # Allow the dockerized web client (served on :8080) to call this API.
+      CORS_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+    ports:
+      - "8000:8000"
+    # Lets the container reach an Ollama running on the HOST at localhost:11434
+    # via http://host.docker.internal:11434/v1 (set LLM_BASE_URL accordingly).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  # 2) LiveKit voice worker: STT -> routed stateless LLM -> TTS.
+  #    Connects OUT to LiveKit Cloud; no inbound port needed.
+  voice-agent:
+    build: .
+    env_file: .env
+    command: python -m app.livekit_agent start
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  # 3) React voice client, built and served by nginx.
+  web:
+    build:
+      context: ./web
+      args:
+        # The browser (on the host) reaches the API via the published port.
+        VITE_TOKEN_ENDPOINT: http://localhost:8000/token
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
