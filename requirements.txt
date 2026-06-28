@@ -7,8 +7,9 @@ python-dotenv>=1.0.0     # auto-load .env for local runs (uvicorn/pytest)
 openai>=1.40.0           # OpenAI-compatible client (Ollama / Groq / OpenAI / vLLM)
 
 # --- LiveKit voice pipeline (3-tier: STT -> LLM -> TTS) ---
+# LiveKit Cloud Agents requires livekit-agents >= 1.2.0.
 livekit-api>=0.8.0           # mints room-join tokens for the web client
-livekit-agents>=1.0.0,<2.0.0
-livekit-plugins-deepgram>=1.0.0
-livekit-plugins-cartesia>=1.0.0
-livekit-plugins-silero>=1.0.0
+livekit-agents>=1.2.0,<2.0.0
+livekit-plugins-deepgram>=1.2.0
+livekit-plugins-cartesia>=1.2.0
+livekit-plugins-silero>=1.2.0

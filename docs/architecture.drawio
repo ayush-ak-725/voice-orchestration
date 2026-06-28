@@ -1,0 +1,143 @@
+<mxfile host="app.diagrams.net" version="24.0.0">
+  <diagram name="Voice Orchestration Architecture" id="voice-arch">
+    <mxGraphModel dx="1100" dy="850" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="826" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ============ ZONES ============ -->
+        <mxCell id="zClient" value="Client (browser)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="220" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="zRender" value="Render (your hosting)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="40" y="280" width="220" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="zLK" value="LiveKit Cloud" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=13;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="320" y="40" width="380" height="600" as="geometry" />
+        </mxCell>
+        <mxCell id="zExt" value="External AI APIs" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=13;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="760" y="200" width="260" height="400" as="geometry" />
+        </mxCell>
+
+        <!-- ============ CLIENT ============ -->
+        <mxCell id="bWeb" value="React Web Client&#10;(Vite + LiveKit components)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="180" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="bMic" value="🎤 Mic in  ·  🔊 Audio out  ·  📝 Live transcript" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="150" width="180" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- ============ RENDER ============ -->
+        <mxCell id="bStatic" value="Static Site (web/dist)&#10;serves the React app" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="60" y="320" width="180" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="bAPI" value="Token / Chat API (FastAPI)&#10;/token · /chat · /metrics · /health" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="60" y="400" width="180" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ============ LIVEKIT SFU ============ -->
+        <mxCell id="bSFU" value="LiveKit SFU (WebRTC transport)&#10;rooms · turn-taking · dispatch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="345" y="80" width="330" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- ============ AGENT WORKER ============ -->
+        <mxCell id="zWorker" value="Agent Worker  (LiveKit Cloud Agents)  —  RoutedLLM, stateless" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=11;fillColor=#fff8e1;strokeColor=#d79b00;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="335" y="165" width="350" height="455" as="geometry" />
+        </mxCell>
+        <mxCell id="bSTT" value="1 · STT  (Deepgram Nova-3, streaming)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="355" y="205" width="310" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="bTP" value="2 · TurnProcessor  (orchestrates one turn)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="355" y="270" width="310" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="bRouter" value="3 · IntentRouter  (compiled regex map, priority)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="355" y="325" width="310" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="bCompose" value="4 · PromptComposer  →  [system, utterance]  (NO history)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d79b00;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="355" y="380" width="310" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="bLLM" value="5 · StatelessLLM client  (OpenAI-compatible)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="355" y="435" width="310" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="bSan" value="6 · Sanitizer  (strip leaked tokens / quotes)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d79b00;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="355" y="490" width="310" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="bTTS" value="7 · TTS  (Cartesia Sonic, streaming)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="355" y="540" width="310" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- ============ CONFIG + OBSERVABILITY ============ -->
+        <mxCell id="bCfg" value="config/regex_prompts.yaml&#10;~66 intent → prompt mappings" style="shape=note;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d79b00;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="510" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="bObs" value="Observability&#10;logging (LOG_LEVEL) + metrics&#10;(turns, success rate, ttft/ttfb/total)" style="shape=note;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="760" y="620" width="260" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- ============ EXTERNAL APIS ============ -->
+        <mxCell id="bDG" value="Deepgram&#10;Nova-3 (STT)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="790" y="240" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="bLLMext" value="LLM provider (OpenAI-compatible)&#10;Ollama Cloud / Groq / OpenAI" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="790" y="350" width="200" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="bCart" value="Cartesia&#10;Sonic (TTS)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="790" y="470" width="200" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- ============ EDGES ============ -->
+        <mxCell id="e1" value="① POST /token (JWT)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=10;" edge="1" parent="1" source="bWeb" target="bAPI">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="② WebRTC audio (mic/spk)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=10;startArrow=classic;" edge="1" parent="1" source="bMic" target="bSFU">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="③ dispatch job + audio" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=10;startArrow=classic;" edge="1" parent="1" source="bSFU" target="zWorker">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="bSTT" target="bTP">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="bTP" target="bRouter">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="bRouter" target="bCompose">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="bCompose" target="bLLM">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="bLLM" target="bSan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" edge="1" parent="1" source="bSan" target="bTTS">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" value="audio reply" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=10;" edge="1" parent="1" source="bTTS" target="bSFU">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" value="loads at boot" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;fontSize=10;" edge="1" parent="1" source="bCfg" target="bRouter">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" value="transcribe" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=10;" edge="1" parent="1" source="bSTT" target="bDG">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" value="chat/completions" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=10;" edge="1" parent="1" source="bLLM" target="bLLMext">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" value="synthesize" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=10;" edge="1" parent="1" source="bTTS" target="bCart">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" value="audio + transcript stream" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=10;" edge="1" parent="1" source="bSFU" target="bMic">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" value="same LiveKit project (creds)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;fontSize=10;" edge="1" parent="1" source="bAPI" target="zLK">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e17" value="serves app" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;fontSize=10;" edge="1" parent="1" source="bStatic" target="bWeb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

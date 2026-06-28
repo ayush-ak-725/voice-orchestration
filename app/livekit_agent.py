@@ -107,6 +107,10 @@ def _attach_metrics_logging(session) -> None:
     """
     from livekit.agents import metrics as lk_metrics
 
+    from .metrics import get_collector
+
+    collector = get_collector()
+
     def num(x) -> float:
         return float(x) if isinstance(x, (int, float)) else 0.0
 
@@ -116,11 +120,13 @@ def _attach_metrics_logging(session) -> None:
     def _on_metrics(ev) -> None:  # noqa: D401
         m = ev.metrics
         if isinstance(m, lk_metrics.STTMetrics):
+            collector.observe("stt_processing", num(m.duration))
             logger.info(
                 "⏱ STT  processing=%.3fs audio=%.3fs", num(m.duration), num(m.audio_duration)
             )
         elif isinstance(m, lk_metrics.EOUMetrics):
             turns.setdefault(m.speech_id, {})["eou"] = num(m.end_of_utterance_delay)
+            collector.observe("eou", num(m.end_of_utterance_delay))
             logger.info(
                 "⏱ EOU  endpointing=%.3fs transcription_delay=%.3fs",
                 num(m.end_of_utterance_delay),
@@ -138,6 +144,7 @@ def _attach_metrics_logging(session) -> None:
         elif isinstance(m, lk_metrics.TTSMetrics):
             t = turns.setdefault(m.speech_id, {})
             t["tts_ttfb"] = num(m.ttfb)
+            collector.observe("tts_ttfb", num(m.ttfb))
             logger.info(
                 "⏱ TTS  ttfb=%.3fs duration=%.3fs audio=%.3fs",
                 num(m.ttfb),
@@ -145,14 +152,38 @@ def _attach_metrics_logging(session) -> None:
                 num(m.audio_duration),
             )
             eou, ttft, ttfb = t.get("eou", 0.0), t.get("llm_ttft", 0.0), t.get("tts_ttfb", 0.0)
+            total_response = eou + ttft + ttfb
+            collector.observe("total_response", total_response)
             logger.info(
                 "⏱ TURN total response latency=%.3fs  (eou=%.3f + llm_ttft=%.3f + tts_ttfb=%.3f)",
-                eou + ttft + ttfb,
+                total_response,
                 eou,
                 ttft,
                 ttfb,
             )
             turns.pop(m.speech_id, None)
+            _log_aggregate()
+
+    def _log_aggregate() -> None:
+        snap = collector.snapshot()
+        lat = snap["latency_seconds"]
+
+        def avg(name: str) -> float:
+            return lat.get(name, {}).get("avg", 0.0)
+
+        logger.info(
+            "📊 AGG turns=%d ok=%d fail=%d success_rate=%s | "
+            "avg total=%.3fs llm_ttft=%.3fs tts_ttfb=%.3fs eou=%.3fs (n=%d)",
+            snap["turns"],
+            snap["success"],
+            snap["failure"],
+            snap["success_rate"],
+            avg("total_response"),
+            avg("llm_ttft"),
+            avg("tts_ttfb"),
+            avg("eou"),
+            lat.get("total_response", {}).get("count", 0),
+        )
 
 
 async def entrypoint(ctx):

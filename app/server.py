@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from . import __version__
 from .factory import build_processor, get_router
 from .logging_config import get_logger
+from .metrics import get_collector
 
 logger = get_logger(__name__)
 
@@ -45,6 +46,14 @@ class RouteResponse(BaseModel):
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "version": __version__, "intents": get_router().intent_count}
+
+
+@app.get("/metrics")
+def metrics() -> dict:
+    """Aggregated metrics for THIS process: turn counts, success/failure rate,
+    and avg/p50/p95 latency. On the API this reflects text (/chat) turns; the
+    voice worker has its own collector (see its 'AGG' log lines)."""
+    return get_collector().snapshot()
 
 
 @app.post("/route", response_model=RouteResponse)

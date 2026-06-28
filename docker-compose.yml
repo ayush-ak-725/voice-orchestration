@@ -1,7 +1,9 @@
 services:
   # 1) HTTP API: mints LiveKit tokens + text /chat + /route inspection.
   api:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.api
     env_file: .env
     environment:
       # Allow the dockerized web client (served on :8080) to call this API.
@@ -17,7 +19,9 @@ services:
   # 2) LiveKit voice worker: STT -> routed stateless LLM -> TTS.
   #    Connects OUT to LiveKit Cloud; no inbound port needed.
   voice-agent:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile        # now the agent worker image
     env_file: .env
     command: python -m app.livekit_agent start
     extra_hosts:

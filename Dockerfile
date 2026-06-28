@@ -1,5 +1,6 @@
-# syntax=docker/dockerfile:1
-FROM python:3.11-slim AS base
+# Dockerfile for deploying ONLY the LiveKit agent worker to LiveKit Cloud Agents.
+# (Your default Dockerfile starts the API; this one starts the worker.)
+FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -7,9 +8,9 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# System deps (livekit/silero need libgomp; curl for healthcheck)
+# Runtime libs needed by silero/onnx + audio.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgomp1 ffmpeg curl \
+    libgomp1 ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
@@ -18,15 +19,8 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 COPY app ./app
 COPY config ./config
 
-# Non-root user
-RUN useradd -m appuser && chown -R appuser /app
-USER appuser
+# Pre-download the Silero VAD model at build time so the first call isn't slow.
+RUN python -c "from livekit.plugins import silero; silero.VAD.load()" || true
 
-EXPOSE 8000
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD curl -fsS http://localhost:8000/health || exit 1
-
-# Default: run the HTTP API. Override the command to run the LiveKit worker:
-#   command: python -m app.livekit_agent start
-CMD ["uvicorn", "app.server:app", "--host", "0.0.0.0", "--port", "8000"]
+# LiveKit Cloud runs the worker in production mode.
+CMD ["python", "-m", "app.livekit_agent", "start"]

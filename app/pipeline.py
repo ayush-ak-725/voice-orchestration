@@ -15,6 +15,7 @@ from typing import AsyncIterator
 
 from .llm import LLMClient
 from .logging_config import get_logger
+from .metrics import get_collector
 from .models import RouteResult
 from .router import IntentRouter
 from .sanitize import clean_text, sanitize_stream
@@ -34,17 +35,30 @@ class TurnProcessor:
     async def _stream_with_timing(
         self, label: str, system_prompt: str, utterance: str | None
     ) -> AsyncIterator[str]:
-        """Stream sanitized tokens while logging TTFT, total latency, and size."""
+        """Stream sanitized tokens while logging + recording TTFT, latency, size.
+
+        Records the turn's success/failure and LLM timings into the metrics
+        collector (covers BOTH voice and text paths, since both flow here).
+        """
+        collector = get_collector()
         t0 = time.perf_counter()
         ttft: float | None = None
         chars = 0
-        async for token in sanitize_stream(self._llm.stream(system_prompt, utterance)):
-            if ttft is None:
-                ttft = time.perf_counter() - t0
-                logger.debug("%s first token in %.3fs", label, ttft)
-            chars += len(token)
-            yield token
+        try:
+            async for token in sanitize_stream(self._llm.stream(system_prompt, utterance)):
+                if ttft is None:
+                    ttft = time.perf_counter() - t0
+                    collector.observe("llm_ttft", ttft)
+                    logger.debug("%s first token in %.3fs", label, ttft)
+                chars += len(token)
+                yield token
+        except Exception:
+            collector.record_turn(success=False)
+            logger.exception("%s FAILED", label)
+            raise
         total = time.perf_counter() - t0
+        collector.observe("llm_total", total)
+        collector.record_turn(success=True)
         logger.info(
             "%s done: ttft=%.3fs total=%.3fs chars=%d",
             label,
